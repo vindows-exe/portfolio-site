@@ -1,0 +1,18 @@
+---
+title: "kimon"
+description: "AI-powered public tender monitoring for municipal energy, EV charging and environmental technology in the DACH region — a modular Python monolith with PostgreSQL as the only data store."
+problem: "Mid-sized manufacturers and integrators miss relevant public tenders because notices are spread across TED, national portals and different formats and languages, while manual screening every morning does not scale."
+solution: "A fully automated daily pipeline: connectors pull notices from TED and oeffentlichevergabe.de, an eForms parser and deterministic deduplication normalize them, a two-stage pre-filter feeds a single validated, replayable LLM extraction, and hybrid matching via SQL, PostGIS and pgvector delivers an idempotent email digest or signed webhook — all on one VPS with automated, restore-tested backups."
+stack: ["Python", "FastAPI", "PostgreSQL", "PostGIS", "pgvector", "SQLAlchemy", "Pydantic", "Docker", "Caddy"]
+kpis:
+  - label: "Architecture Decisions"
+    value: "8 ADRs"
+  - label: "Automated Tests"
+    value: "330+"
+  - label: "Monthly Run Cost"
+    value: "<45 €"
+  - label: "Backups"
+    value: "Restore-tested"
+featured: true
+order: 2
+---

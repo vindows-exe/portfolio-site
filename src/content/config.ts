@@ -26,7 +26,7 @@ const projects = defineCollection({
         trend: z.enum(['up', 'down', 'neutral']).optional(),
       }),
     ),
-    repoUrl: z.string().url(),
+    repoUrl: z.string().url().optional(),
     requirementsUrl: z.string().optional(),
     architectureUrl: z.string().optional(),
     featured: z.boolean().optional(),

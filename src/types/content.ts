@@ -15,7 +15,7 @@ export interface ProjectEntry {
   solution: string;
   stack: string[];
   kpis: ProjectKPI[];
-  repoUrl: string;
+  repoUrl?: string;
   requirementsUrl?: string;
   architectureUrl?: string;
   featured?: boolean;

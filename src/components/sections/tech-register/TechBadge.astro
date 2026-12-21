@@ -1,25 +1,31 @@
 ---
-import type { SkillCategory } from '@/types/skill';
+import type { SkillCategory, SkillProficiency } from '@/types/skill';
+import { t, type Locale } from '@/i18n';
 
 export interface Props {
   name: string;
   category: SkillCategory;
   icon?: string;
-  proficiency?: 'core' | 'proficient' | 'familiar';
+  proficiency?: SkillProficiency;
   href?: string;
+  locale?: Locale;
 }
 
-const { name, proficiency, href } = Astro.props;
+const { name, proficiency, href, locale = 'en' } = Astro.props;
 
 const badgeClass =
   proficiency === 'core'
     ? 'border-accent/40 bg-accent-subtle'
     : proficiency === 'familiar'
       ? 'border-border/50 opacity-60'
-      : 'border-border';
+      : proficiency === 'agentic'
+        ? 'border-dashed border-border/60 opacity-40'
+        : 'border-border';
+const tooltip = proficiency === 'agentic' ? t(locale, 'skills.agenticHint') : undefined;
 ---
 
 <span
+  title={tooltip}
   class={`inline-flex items-center gap-1.5 rounded-md border bg-surface px-3 py-1.5 text-sm font-mono text-text-secondary transition-colors hover:border-border-subtle hover:text-text-primary ${badgeClass}`}
 >
   {proficiency === 'core' && (

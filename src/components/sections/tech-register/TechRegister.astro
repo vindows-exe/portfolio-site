@@ -37,11 +37,22 @@ const categoryKey: Record<SkillCategory, `category.${SkillCategory}`> = {
                 category={skill.category}
                 proficiency={skill.proficiency}
                 href={skill.href}
+                locale={locale}
               />
             ))}
           </div>
         </div>
       ))}
+      <p class="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs text-text-tertiary">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="inline-block h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true"></span>
+          {t(locale, 'skills.legend.core')}
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="inline-block h-3 w-5 rounded-sm border border-dashed border-border opacity-60" aria-hidden="true"></span>
+          {t(locale, 'skills.legend.agentic')}
+        </span>
+      </p>
     </div>
   </Container>
 </Section>

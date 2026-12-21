@@ -1,0 +1,18 @@
+---
+title: "kimon"
+description: "KI-gestütztes Ausschreibungsmonitoring für kommunale Energie-, Ladeinfrastruktur- und Umwelttechnik im DACH-Raum — ein modularer Python-Monolith mit PostgreSQL als einzigem Datenspeicher."
+problem: "Mittelständische Hersteller und Integratoren verpassen relevante öffentliche Ausschreibungen, weil die Bekanntmachungen über TED, nationale Portale, Formate und Sprachen verstreut sind und das manuelle Sichten jeden Morgen nicht skaliert."
+solution: "Eine vollautomatische tägliche Pipeline: Konnektoren holen Bekanntmachungen aus TED und oeffentlichevergabe.de, ein eForms-Parser und deterministische Deduplizierung normalisieren sie, ein zweistufiger Vorfilter speist eine einmalige, validierte und wiederholbare LLM-Extraktion, und hybrides Matching über SQL, PostGIS und pgvector liefert einen idempotenten E-Mail-Digest oder signierten Webhook — alles auf einem VPS mit automatisierten, per Restore-Test geprüften Backups."
+stack: ["Python", "FastAPI", "PostgreSQL", "PostGIS", "pgvector", "SQLAlchemy", "Pydantic", "Docker", "Caddy"]
+kpis:
+  - label: "Architekturentscheidungen"
+    value: "8 ADRs"
+  - label: "Automatisierte Tests"
+    value: "330+"
+  - label: "Betriebskosten/Monat"
+    value: "<45 €"
+  - label: "Backups"
+    value: "Restore-getestet"
+featured: true
+order: 2
+---

@@ -11,7 +11,7 @@ export interface ProjectCardProps {
   solution: string;
   stack: string[];
   kpis: ProjectKPI[];
-  repoUrl: string;
+  repoUrl?: string;
   requirementsUrl?: string;
   architectureUrl?: string;
   diagramPreview?: { src: string; alt: string };

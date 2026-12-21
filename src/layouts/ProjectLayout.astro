@@ -39,9 +39,17 @@ const { title, description, problem, solution, stack, kpis, repoUrl } =
           </div>
 
           <div class="mt-6 flex flex-wrap gap-3">
-            <Button href={repoUrl} variant="primary"
-              >{t(locale, 'project.viewOnGitHub')}</Button
-            >
+            {
+              repoUrl ? (
+                <Button href={repoUrl} variant="primary">
+                  {t(locale, 'project.viewOnGitHub')}
+                </Button>
+              ) : (
+                <Badge variant="default" size="sm">
+                  {t(locale, 'project.privateRepo')}
+                </Badge>
+              )
+            }
           </div>
         </header>
 

@@ -1,0 +1,91 @@
+---
+title: "Postgres als alles: Warum mein SaaS ohne Redis und Kafka auskommt"
+description: "Mein Rate Limiter nutzt Redis und Kafka ganz bewusst. Mein SaaS für Ausschreibungsmonitoring verzichtet bewusst auf beides. Warum dieselbe Person gegensätzliche Architekturen wählt und wie weit eine einzige PostgreSQL-Datenbank trägt."
+publishedAt: 2026-12-21
+tags: ["postgresql", "architecture", "python", "saas", "adr"]
+---
+
+## Zwei Projekte, zwei gegensätzliche Antworten
+
+Legt man meine Projekte nebeneinander, scheinen sie sich zu widersprechen.
+
+Mein [Distributed Rate Limiter](/de/projects/distributed-rate-limiter) nutzt **Redis** für Token Buckets, **Kafka** für Event-Streaming und **PostgreSQL** nur für das Audit-Log. Drei Datensysteme für einen Service.
+
+Mein neueres Projekt [kimon](/de/projects/kimon) überwacht öffentliche Ausschreibungen in Deutschland, Österreich und der Schweiz. Es holt jeden Tag Bekanntmachungen ab, filtert sie, extrahiert mit einem LLM strukturierte Daten und gleicht sie mit Kundenprofilen ab. Und es läuft auf genau **einem** Datensystem: PostgreSQL. Kein Redis, kein Kafka, kein Celery, keine eigene Vektordatenbank.
+
+Beide Entscheidungen sind richtig. Genau darum geht es in diesem Beitrag.
+
+---
+
+## Warum der Rate Limiter Redis und Kafka braucht
+
+Ein Rate Limiter sitzt vor jedem einzelnen API-Request. Die Entscheidung „durchlassen oder ablehnen“ muss in wenigen Millisekunden fallen, über mehrere Instanzen hinweg, tausende Male pro Sekunde.
+
+* **Redis** liefert mir atomare Lua-Skripte auf geteiltem In-Memory-State. So bleibt der Token Bucket über alle Instanzen konsistent, bei einer P99-Latenz unter 5 ms.
+* **Kafka** entkoppelt den Hot Path von der Persistenz. Die Rate-Entscheidung wartet nie auf einen Datenbank-Schreibvorgang; der Audit-Consumer holt asynchron auf.
+
+Hier ist die zusätzliche Infrastruktur keine Deko. Ohne sie ist die Kernanforderung (niedrige Latenz bei hohem Durchsatz) schlicht nicht erfüllbar.
+
+---
+
+## Warum kimon das nicht braucht
+
+kimon hat ein völlig anderes Lastprofil. Es geht um **weniger als 1.000 relevante Dokumente pro Tag**, verarbeitet in einem nächtlichen Batch. Niemand wartet auf eine Antwort in Millisekunden. Wichtig ist etwas anderes:
+
+* die Pipeline darf nie still und leise ausfallen,
+* jeder Schritt muss wiederholbar sein,
+* und das Ganze muss von einer Person betreibbar sein.
+
+Deshalb lautet die erste Architekturentscheidung, ADR-001: ein modularer Python-Monolith mit „Postgres als alles“. Das heißt konkret:
+
+### Postgres als Queue
+
+Jede Pipeline-Stufe (Normalisieren, Vorfiltern, Extrahieren, Matchen, Ausliefern) liest ihre Arbeit aus einer Tabelle mit Statusspalte. Worker holen sich Batches etwa so (vereinfacht):
+
+```sql
+SELECT id FROM raw_document
+WHERE status = 'pending'
+ORDER BY id
+LIMIT 100
+FOR UPDATE SKIP LOCKED;
+```
+
+`SKIP LOCKED` sorgt dafür, dass zwei Worker nie dieselbe Zeile nehmen, ganz ohne Broker. Retries sind zwei Spalten, `attempts` und `next_attempt_at`. Das Scheduling übernimmt `supercronic` in einem Container. Das ist die gesamte „Queue-Infrastruktur“.
+
+### Postgres als Vektordatenbank
+
+Das Matching von Ausschreibungen gegen Kundenprofile ist teilweise semantisch. Statt eines separaten Vector Stores liegen die Embeddings direkt neben den Daten in einer **pgvector**-Spalte. Die Kosinus-Ähnlichkeit ist nur ein Baustein des Match-Scores, neben harten Filtern wie Land, Frist und Auftragswert. Weil alles in derselben Datenbank liegt, gibt es keine Synchronisation zwischen zwei Systemen und nichts Zweites, das gesichert werden muss.
+
+### Postgres als Geo-Engine
+
+„Nur Ausschreibungen in einem bestimmten Umkreis um unseren Standort“ ist eine echte Kundenanforderung. Kundenstandorte liegen als **PostGIS**-Geography-Punkte in der Datenbank, sodass der Umkreisfilter mit echten Koordinaten statt mit PLZ-Raterei arbeitet.
+
+### Postgres als Suchmaschine
+
+Bekanntmachungen kommen auf Deutsch, Französisch und Italienisch, voller Tippfehler und uneinheitlicher Schreibweisen. Die Extensions `pg_trgm` und `unaccent` sind von Anfang an aktiviert, für die nächste Phase: die unscharfe Deduplizierung von Bekanntmachungen, die auf mehreren Portalen erscheinen. Bis dahin läuft die Deduplizierung deterministisch über die offiziellen Bekanntmachungs-IDs.
+
+---
+
+## Was ich bewusst nicht in Postgres gelegt habe
+
+„Postgres als alles“ heißt nicht „Postgres um jeden Preis“. Die rohen XML-Bekanntmachungen liegen als **content-adressierte, zstd-komprimierte Dateien** auf der Platte (der Pfad ist der SHA-256-Hash), Postgres hält nur die Metadaten. So bleiben Datenbank-Dumps klein, die Rohdaten sind echt write-once, und `restic` kann die Backups deduplizieren.
+
+Der Preis dafür sind zwei Speicherorte. Das steht als Risiko im ADR, zusammen mit der Gegenmaßnahme: Ein Watchdog prüft regelmäßig stichprobenartig, ob jeder Hash existiert und stimmt.
+
+---
+
+## Was mir das bringt
+
+* **Ein Backup-Ziel.** Ein nächtlicher verschlüsselter Dump plus die Rohdateien, und ein wöchentlicher automatischer Restore-Test in eine Wegwerf-Datenbank. Schlägt der Restore fehl, bekomme ich einen Alarm.
+* **Ein Deployment.** Datenbank, Worker, API und Caddy in einem einzigen Compose-Stack auf einem VPS.
+* **Niedrige Kosten.** Die Schätzung für die erste Ausbaustufe liegt bei insgesamt etwa 25–45 € im Monat. Die LLM-Aufrufe sind nicht der Kostentreiber, die Wartungszeit ist es.
+
+---
+
+## Die eigentliche Lektion: Entscheidungen aufschreiben
+
+Was beide Projekte verbindet, ist nicht die Technologie, sondern die ADRs. Jeder hält fest, welche Option ich gewählt habe, welche Alternativen ich verworfen habe, welche Risiken bestehen und wie umkehrbar die Entscheidung ist. Bei kimon stehen Redis, Celery, Airflow und Kafka ausdrücklich unter „bewusst nicht umgesetzt“, mit dem Hinweis, dass die Pipeline-Stufen einfache CLI-Kommandos sind, die später in ein echtes Job-Framework wandern könnten.
+
+Genau das ist die Fähigkeit, die ich eigentlich zeigen will: nicht „ich kann Kafka“, sondern „ich weiß, wann ich Kafka brauche und wann nicht“.
+
+Ein ehrlicher Hinweis zum Schluss: kimon ist zu großen Teilen durch agentische Entwicklung mit KI-Coding-Agenten entstanden. Die Architekturentscheidungen, ADRs und Abwägungen sind meine; einen Großteil der Implementierung haben Agenten unter meiner Anleitung geschrieben. Dieser Workflow verdient einen eigenen Beitrag.
