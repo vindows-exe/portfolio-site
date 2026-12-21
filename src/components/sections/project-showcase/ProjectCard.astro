@@ -58,9 +58,17 @@ const {
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <Button href={repoUrl} variant="primary" class="!text-xs">
-          {t(locale, 'project.viewOnGitHub')}
-        </Button>
+        {
+          repoUrl ? (
+            <Button href={repoUrl} variant="primary" class="!text-xs">
+              {t(locale, 'project.viewOnGitHub')}
+            </Button>
+          ) : (
+            <Badge variant="default" size="sm">
+              {t(locale, 'project.privateRepo')}
+            </Badge>
+          )
+        }
         {
           requirementsUrl && (
             <Button href={requirementsUrl} variant="ghost" class="!text-xs">

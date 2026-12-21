@@ -1,0 +1,18 @@
+---
+title: "tac-ps2-shooter"
+description: "A competitive 5v5 tactical shooter with a PS2-era look — built around a deterministic 128 Hz simulation and an authoritative server with client-side prediction."
+problem: "Competitive shooters live or die by responsiveness: players expect instant input feedback, yet the server must stay authoritative and fair under real-world latency, jitter and packet loss."
+solution: "A pure, engine-independent C# simulation running at a fixed 128 Hz, an authoritative UDP game server with lag compensation (1 s hitbox history), and a client that predicts its own player and reconciles with every snapshot. Godot only acts as a thin adapter, so netcode is tested headless — including loopback runs at 100 ms latency with 2 % packet loss."
+stack: ["C#", ".NET", "Godot", "LiteNetLib", "xUnit"]
+kpis:
+  - label: "Simulation Tick"
+    value: "128 Hz"
+  - label: "Automated Tests"
+    value: "250+"
+  - label: "Tested Under"
+    value: "100ms + 2% loss"
+  - label: "Lag Compensation"
+    value: "1s history"
+featured: true
+order: 3
+---

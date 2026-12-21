@@ -1,0 +1,91 @@
+---
+title: "Postgres for Everything: Why My SaaS Runs Without Redis and Kafka"
+description: "My rate limiter uses Redis and Kafka on purpose. My tender monitoring SaaS deliberately uses neither. A look at why the same person picks opposite architectures, and how far a single PostgreSQL database can carry you."
+publishedAt: 2026-12-21
+tags: ["postgresql", "architecture", "python", "saas", "adr"]
+---
+
+## Two Projects, Two Opposite Answers
+
+If you look at my projects side by side, they seem to contradict each other.
+
+My [distributed rate limiter](/projects/distributed-rate-limiter) uses **Redis** for token buckets, **Kafka** for event streaming and **PostgreSQL** only for the audit log. Three data systems for one service.
+
+My newer project, [kimon](/projects/kimon), monitors public tenders across Germany, Austria and Switzerland. It fetches notices every day, filters them, extracts structured data with an LLM and matches it against customer profiles. And it runs on exactly **one** data system: PostgreSQL. No Redis, no Kafka, no Celery, no separate vector database.
+
+Both decisions are right. That is the point of this post.
+
+---
+
+## Why the Rate Limiter Needs Redis and Kafka
+
+A rate limiter sits in front of every single API request. The decision "allow or reject" has to be made in a few milliseconds, across several instances, thousands of times per second.
+
+* **Redis** gives me atomic Lua scripts on shared in-memory state. That is how the token bucket stays consistent across instances with a P99 latency below 5 ms.
+* **Kafka** decouples the hot path from persistence. The rate decision never waits for a database write; the audit consumer catches up asynchronously.
+
+Here the extra infrastructure is not decoration. Without it, the core requirement (low latency under high throughput) simply cannot be met.
+
+---
+
+## Why kimon Does Not
+
+kimon has a completely different load profile. We are talking about **fewer than 1,000 relevant documents per day**, processed in a nightly batch. Nobody waits on a response in milliseconds. What matters instead:
+
+* the pipeline must never silently stop working,
+* every step must be repeatable,
+* and the whole thing has to be operable by one person.
+
+So the first architecture decision record, ADR-001, says: a modular Python monolith with "Postgres as everything". Here is what that means in practice.
+
+### Postgres as the Queue
+
+Every pipeline stage (normalize, pre-filter, extract, match, deliver) reads its work from a table with a status column. Workers grab batches with something like this (simplified):
+
+```sql
+SELECT id FROM raw_document
+WHERE status = 'pending'
+ORDER BY id
+LIMIT 100
+FOR UPDATE SKIP LOCKED;
+```
+
+`SKIP LOCKED` makes sure two workers never take the same row, without any broker. Retries are two columns, `attempts` and `next_attempt_at`. Scheduling is `supercronic` in a container. That is the whole "queue infrastructure".
+
+### Postgres as the Vector Database
+
+Matching tenders against customer profiles is partly semantic. Instead of a separate vector store, the embeddings live right next to the data in a **pgvector** column. The cosine similarity is just one component of the match score, next to hard filters like country, deadline and contract value. Because everything sits in the same database, there is no syncing between two systems and no second thing to back up.
+
+### Postgres as the Geo Engine
+
+"Only tenders within a certain radius of our site" is a real customer requirement. Customer locations are stored as **PostGIS** geography points, so the radius filter works on proper coordinates instead of postcode guesswork.
+
+### Postgres as the Search Engine
+
+Notices come in German, French and Italian, full of typos and inconsistent spellings. The extensions `pg_trgm` and `unaccent` are enabled from day one for the next phase: fuzzy deduplication of notices that appear on several portals. Until then, deduplication is deterministic, based on the official notice identifiers.
+
+---
+
+## What I Deliberately Did Not Put in Postgres
+
+"Postgres as everything" does not mean "Postgres for everything at any cost". The raw XML notices are stored as **content-addressed, zstd-compressed files** (the path is the SHA-256 hash), and Postgres only keeps the metadata. That keeps database dumps small, makes the raw data truly write-once, and lets `restic` deduplicate the backups.
+
+The trade-off is two storage locations. That is written down as a risk in the ADR, together with the countermeasure: a watchdog regularly checks samples to make sure every hash exists and matches.
+
+---
+
+## What This Buys Me
+
+* **One backup target.** A nightly encrypted dump plus the raw files, and a weekly automated restore test into a throwaway database. If the restore fails, I get an alert.
+* **One deployment.** Database, worker, API and Caddy in a single Compose stack on one VPS.
+* **Low cost.** The estimate for the first stage is roughly 25–45 € per month in total. The LLM calls are not the cost driver; maintenance time is.
+
+---
+
+## The Real Lesson: Write the Decision Down
+
+What both projects have in common is not the technology, it is the ADRs. Each one says which option I chose, which alternatives I rejected, what the risks are, and how reversible the decision is. For kimon it explicitly lists Redis, Celery, Airflow and Kafka under "deliberately not used", and notes that the pipeline stages are plain CLI commands that could later move to a real job framework.
+
+That is the skill I actually want to show: not "I know Kafka", but "I know when I need Kafka, and when I don't".
+
+One honest note at the end: I built kimon largely through agentic development with AI coding agents. The architecture decisions, ADRs and trade-offs are mine; a lot of the implementation was written by agents under my direction. That workflow deserves its own post.
