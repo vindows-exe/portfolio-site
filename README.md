@@ -12,7 +12,7 @@ Published at **[vindows.dev](https://vindows.dev)**.
 - **Tailwind CSS v4** via `@tailwindcss/vite` plugin
 - **MDX** + Astro Content Collections for blog posts and project write-ups
 - **TypeScript** (strict mode)
-- **IBM Plex Sans / Mono** via Google Fonts
+- **IBM Plex Sans / Mono**, self-hosted via Fontsource
 - **Vercel Analytics** + **Speed Insights** for page views and Core Web Vitals
 
 ## Features

@@ -1,0 +1,23 @@
+---
+import LegalLayout from '@/layouts/LegalLayout.astro';
+import PrivacyEn from '@/components/legal/PrivacyEn.astro';
+import { PRIVACY_UPDATED } from '@/data/legal';
+import { t, type Locale } from '@/i18n';
+
+const locale: Locale = 'en';
+const updated = PRIVACY_UPDATED.toLocaleDateString('en-US', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
+---
+
+<LegalLayout
+  title={t(locale, 'legal.privacy')}
+  description={t(locale, 'legal.privacy.desc')}
+  locale={locale}
+>
+  <PrivacyEn />
+  <p>{t(locale, 'legal.updated')}: {updated}</p>
+</LegalLayout>
