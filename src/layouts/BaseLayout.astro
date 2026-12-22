@@ -4,8 +4,6 @@ import LangScript from '@/components/layout/LangScript.astro';
 import SEOHead from '@/components/layout/SEOHead.astro';
 import Header from '@/components/layout/Header.astro';
 import Footer from '@/components/layout/Footer.astro';
-import Analytics from '@vercel/analytics/astro';
-import SpeedInsights from '@vercel/speed-insights/astro';
 import '@fontsource/ibm-plex-sans/400.css';
 import '@fontsource/ibm-plex-sans/500.css';
 import '@fontsource/ibm-plex-sans/600.css';
@@ -68,8 +66,6 @@ const {
     <slot name="head" />
   </head>
   <body class="bg-canvas text-text-primary font-sans antialiased overflow-x-hidden">
-    <Analytics />
-    <SpeedInsights />
     <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-accent focus:text-black focus:rounded">
       Skip to content
     </a>
