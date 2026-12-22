@@ -20,7 +20,7 @@ export const SITE = {
     },
     {
       name: 'Email',
-      url: 'mailto:vindows-exe@gmail.com',
+      url: 'mailto:vindows.exe@gmail.com',
       icon: '',
       label: 'Send Email',
     },

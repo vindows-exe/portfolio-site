@@ -25,7 +25,7 @@
   --text-display: clamp(1.875rem, 3vw + 1rem, 3rem);
   --text-display--line-height: 1.15;
   --width-prose: 42rem;
-  --width-shell: 80rem;
+  --container-shell: 80rem;
 }
 
 :root:not(.dark) {
