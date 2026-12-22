@@ -13,7 +13,6 @@ Published at **[vindows.dev](https://vindows.dev)**.
 - **MDX** + Astro Content Collections for blog posts and project write-ups
 - **TypeScript** (strict mode)
 - **IBM Plex Sans / Mono**, self-hosted via Fontsource
-- **Vercel Analytics** + **Speed Insights** for page views and Core Web Vitals
 
 ## Features
 
@@ -85,5 +84,4 @@ src/
 ## Deployment
 
 The site is deployed on **Vercel**. Every push to `main` triggers a production
-build. `@vercel/analytics` and `@vercel/speed-insights` are wired in
-automatically via `BaseLayout.astro`.
+build.
