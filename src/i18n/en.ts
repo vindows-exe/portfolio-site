@@ -9,7 +9,8 @@ export const en = {
   'nav.github': 'GitHub',
   'nav.blog': 'Blog',
   'nav.certificates': 'Certificates',
-  'hero.targetRole': 'Target: Software Engineer, Backend, Cloud & AI',
+  'hero.targetRole':
+    'Goal: Software Engineer, growing into team or project lead',
   'hero.experience': '3+ years experience',
   'hero.techStack': 'Java · TypeScript',
   'hero.infra': 'Docker',
