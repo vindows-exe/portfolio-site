@@ -9,6 +9,7 @@ export interface Props extends ProjectCardProps {
 }
 
 const {
+  slug,
   title,
   problem,
   solution,
@@ -20,6 +21,9 @@ const {
   diagramPreview,
   locale = 'en',
 } = Astro.props as Props;
+
+// Collection slugs carry the locale folder ("de/kimon"); English URLs have no prefix.
+const detailUrl = `${locale === 'de' ? '/de' : ''}/projects/${slug.replace(/^(en|de)\//, '')}`;
 ---
 
 <article
@@ -27,7 +31,11 @@ const {
 >
   <div class="flex flex-col gap-6 md:flex-row md:gap-8">
     <div class="flex-1 space-y-4">
-      <h3 class="text-text-primary text-2xl font-semibold">{title}</h3>
+      <h3 class="text-text-primary text-2xl font-semibold">
+        <a href={detailUrl} class="hover:text-accent transition-colors">
+          {title}
+        </a>
+      </h3>
 
       <div>
         <h4
@@ -69,6 +77,9 @@ const {
             </Badge>
           )
         }
+        <Button href={detailUrl} variant="ghost" class="!text-xs">
+          {t(locale, 'project.viewDetails')}
+        </Button>
         {
           requirementsUrl && (
             <Button href={requirementsUrl} variant="ghost" class="!text-xs">

@@ -1,0 +1,50 @@
+---
+import { CV_FILE, EDUCATION, EXPERIENCE, PROFILE } from '@/data/career';
+import Section from '@/components/ui/Section.astro';
+import Container from '@/components/ui/Container.astro';
+import Button from '@/components/ui/Button.astro';
+import CareerItem from './CareerItem.astro';
+import { t, type Locale } from '@/i18n';
+
+export interface Props {
+  locale?: Locale;
+}
+
+const { locale = 'en' } = Astro.props;
+const groups = [
+  { heading: t(locale, 'about.experience'), entries: EXPERIENCE },
+  { heading: t(locale, 'about.education'), entries: EDUCATION },
+];
+---
+
+<Section
+  id="about"
+  title={t(locale, 'section.about')}
+  description={t(locale, 'section.about.desc')}
+  padding="spacious"
+>
+  <Container>
+    <p class="text-text-secondary max-w-prose text-lg leading-relaxed">
+      {PROFILE[locale]}
+    </p>
+    <div class="mt-6">
+      <Button href={CV_FILE[locale]} variant="primary">
+        {t(locale, 'about.downloadCv')}
+      </Button>
+    </div>
+    {
+      groups.map((group) => (
+        <div class="mt-12">
+          <h3 class="text-text-tertiary mb-4 font-mono text-sm font-medium tracking-wider uppercase">
+            {group.heading}
+          </h3>
+          <div class="space-y-4">
+            {group.entries.map((entry) => (
+              <CareerItem entry={entry} locale={locale} />
+            ))}
+          </div>
+        </div>
+      ))
+    }
+  </Container>
+</Section>

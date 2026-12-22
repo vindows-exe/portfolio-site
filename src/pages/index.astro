@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Hero from '@/components/sections/hero/Hero.astro';
+import About from '@/components/sections/about/About.astro';
 import ProjectShowcase from '@/components/sections/project-showcase/ProjectShowcase.astro';
 import TechRegister from '@/components/sections/tech-register/TechRegister.astro';
 import GitHubDashboard from '@/components/sections/github-dashboard/GitHubDashboard.astro';
@@ -24,8 +25,7 @@ try {
 
 const projects: CollectionEntry<'projects'>[] = (await getCollection('projects', ({ id }: { id: string }) => id.startsWith('en/')))
   .filter((p: CollectionEntry<'projects'>) => p.data.featured !== false)
-  .sort((a: CollectionEntry<'projects'>, b: CollectionEntry<'projects'>) => (a.data.order ?? 99) - (b.data.order ?? 99))
-  .slice(0, 3);
+  .sort((a: CollectionEntry<'projects'>, b: CollectionEntry<'projects'>) => (a.data.order ?? 99) - (b.data.order ?? 99));
 
 const posts: CollectionEntry<'blog'>[] = (await getCollection('blog', ({ id }: { id: string }) => id.startsWith('en/')))
   .filter((p: CollectionEntry<'blog'>) => !p.data.draft)
@@ -35,6 +35,7 @@ const posts: CollectionEntry<'blog'>[] = (await getCollection('blog', ({ id }: {
 
 <BaseLayout title={SITE.title} description={SITE.description} locale={locale}>
   <Hero name={SITE.name} handle={SITE.handle} tagline={SITE.tagline} socials={SITE.socials} locale={locale} />
+  <About locale={locale} />
   <ProjectShowcase projects={projects} locale={locale} />
   <TechRegister categories={SKILLS} locale={locale} />
   {githubStats && <GitHubDashboard data={githubStats} locale={locale} />}
