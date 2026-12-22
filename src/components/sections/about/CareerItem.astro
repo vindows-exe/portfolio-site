@@ -32,15 +32,17 @@ const { entry, locale } = Astro.props;
       <ul class="mt-4 space-y-3">
         {entry.highlights.map((item) => (
           <li class="text-text-secondary leading-relaxed">
-            <span class="text-text-primary font-medium">
-              {item.title[locale]}
-            </span>
-            {item.period && (
-              <span class="text-text-tertiary ml-2 inline-block font-mono text-xs">
-                {item.period[locale]}
+            <div class="flex flex-wrap items-baseline gap-x-2">
+              <span class="text-text-primary font-medium">
+                {item.title[locale]}
               </span>
-            )}
-            <span class="block">{item.text[locale]}</span>
+              {item.period && (
+                <span class="text-text-tertiary font-mono text-xs">
+                  {item.period[locale]}
+                </span>
+              )}
+            </div>
+            <p>{item.text[locale]}</p>
           </li>
         ))}
       </ul>
